@@ -4,6 +4,7 @@ from datetime import datetime
 import click
 from flask import current_app
 from flask import g
+from flask.cli import with_appcontext
 
 
 def get_db():
@@ -44,6 +45,25 @@ def init_db_command():
     init_db()
     click.echo("Initialized the database.")
 
+@click.command("upgrade-publication")
+@with_appcontext
+def upgrade_publication_command():
+    """Add publication fields to an existing Flaskr detabbase."""
+    db = get_db()
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        columns = {column["name"] for column in db.execute("PRAGMA table_info(post)")}
+
+        if not columns:
+            raise click.ClickException("Run init-db for a new detabase first.")
+
+        if "is_draft" not in columns:
+            db.execute(
+                "ALTER TABLE post ADD COLUMN is_draft INTEGER NOT NULL DEFAULT 0"
+                " CHECK (is_draft IN (0, 1))"
+            )
+
+    click.echo("Publication schema is ready.")
 
 sqlite3.register_converter("timestamp", lambda v: datetime.fromisoformat(v.decode()))
 
@@ -54,3 +74,4 @@ def init_app(app):
     """
     app.teardown_appcontext(close_db)
     app.cli.add_command(init_db_command)
+    app.cli.add_command(upgrade_publication_command)

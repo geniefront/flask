@@ -20,7 +20,7 @@ def index():
     posts = db.execute(
         "SELECT p.id, title, body, created, author_id, username"
         " FROM post p JOIN user u ON p.author_id = u.id"
-        " ORDER BY created DESC"
+        " WHERE p.is_draft = 0 ORDER BY created DESC"
     ).fetchall()
     return render_template("blog/index.html", posts=posts)
 
@@ -40,7 +40,7 @@ def get_post(id, check_author=True):
     post = (
         get_db()
         .execute(
-            "SELECT p.id, title, body, created, author_id, username"
+            "SELECT p.id, title, body, created, author_id, username, is_draft"
             " FROM post p JOIN user u ON p.author_id = u.id"
             " WHERE p.id = ?",
             (id,),
@@ -73,15 +73,39 @@ def create():
             flash(error)
         else:
             db = get_db()
+            is_draft = request.form.get("action") == "draft"
             db.execute(
-                "INSERT INTO post (title, body, author_id) VALUES (?, ?, ?)",
-                (title, body, g.user["id"]),
+                "INSERT INTO post (title, body, author_id, is_draft) VALUES (?, ?, ?, ?)",
+                (title, body, g.user["id"], is_draft),
             )
             db.commit()
-            return redirect(url_for("blog.index"))
+            destination = "blog.drafts" if is_draft else "blog.index"
+            return redirect(url_for(destination))
 
     return render_template("blog/create.html")
 
+@bp.get("/drafts")
+@login_required
+def drafts():
+    """List drafts belonging to the signed-in author."""
+    posts = get_db().execute(
+        "SELECT id, title, body FROM post WHERE author_id = ? AND is_draft = 1"
+        "  ORDER BY created DESC, id DESC",
+        (g.user["id"],),
+    ).fetchall()
+    return render_template("blog/drafts.html", posts=posts)
+
+@bp.post("/<int:id>/publish")
+@login_required
+def publish(id):
+    """Publish a draft belonging to the signed-in author."""
+    get_post(id)
+    db = get_db()
+    db.execute(
+        "UPDATE post SET is_draft = 0 WHERE id = ? AND is_draft = 1", (id,)
+    )
+    db.commit()
+    return redirect(url_for("blog.index"))
 
 @bp.route("/<int:id>/update", methods=("GET", "POST"))
 @login_required
@@ -105,7 +129,8 @@ def update(id):
                 "UPDATE post SET title = ?, body = ? WHERE id = ?", (title, body, id)
             )
             db.commit()
-            return redirect(url_for("blog.index"))
+            destination = "blog.drafts" if post["is_draft"] else "blog.index"
+            return redirect(url_for(destination))
 
     return render_template("blog/update.html", post=post)
 

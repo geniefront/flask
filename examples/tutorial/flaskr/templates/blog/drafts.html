@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block header %}
+<h1>{% block title %}My Drafts{% endblock %}</h1>
+<a class="action" href="{{ url_for('blog.create') }}">New</a>
+{% endblock %}
+
+{% block content %}
+{% for post in posts %}
+<article class="post">
+    <header>
+        <h1>{{ post['title'] }}</h1>
+        <a class="action" href="{{ url_for('blog.update', id=post['id']) }}">Edit</a>
+    </header>
+    <p class="body">{{ post['body'] }}</p>
+    <form method="post" action="{{ url_for('blog.publish', id=post['id']) }}">
+        <input type="submit" value="Publish">
+    </form>
+</article>
+{% if not loop.last %}
+<hr>{% endif %}
+{% else %}
+<p>No unpublished drafts.</p>
+{% endfor %}
+{% endblock %}

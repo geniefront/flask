@@ -1,17 +1,27 @@
 {
   "name": "pallets/flask",
   "image": "mcr.microsoft.com/devcontainers/python:3",
+  "remoteUser": "vscode",
+  "forwardPorts": [
+    5167
+  ],
+  "portsAttributes": {
+    "5167": {
+      "label": "Flaskr",
+      "onAutoForward": "silent"
+    }
+  },
   "customizations": {
     "vscode": {
+      "extensions": ["ms-python.python", "ms-python.debugpy"],
       "settings": {
-        "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
-        "python.terminal.activateEnvInCurrentTerminal": true,
-        "python.terminal.launchArgs": [
-          "-X",
-          "dev"
+        "python.defaultInterpreterPath": "${workspaceFolder}/.workspace/venv/bin/python",
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": [
+          "examples/tutorial/tests"
         ]
       }
     }
   },
-  "onCreateCommand": ".devcontainer/on-create-command.sh"
+  "onCreateCommand": "bash .devcontainer/install-dev.sh"
 }

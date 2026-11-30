@@ -16,5 +16,6 @@ CREATE TABLE post (
   created TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   title TEXT NOT NULL,
   body TEXT NOT NULL,
+  is_draft INTEGER NOT NULL DEFAULT 0 CHECK (is_draft IN (0, 1)),
   FOREIGN KEY (author_id) REFERENCES user (id)
 );
