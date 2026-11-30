@@ -17,5 +17,6 @@ CREATE TABLE post (
   title TEXT NOT NULL,
   body TEXT NOT NULL,
   is_draft INTEGER NOT NULL DEFAULT 0 CHECK (is_draft IN (0, 1)),
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
   FOREIGN KEY (author_id) REFERENCES user (id)
 );

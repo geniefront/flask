@@ -57,7 +57,7 @@ def test_create(client, auth, app):
 def test_update(client, auth, app):
     auth.login()
     assert client.get("/1/update").status_code == 200
-    client.post("/1/update", data={"title": "updated", "body": ""})
+    client.post("/1/update", data={"title": "updated", "body": "", "revision": 1})
 
     with app.app_context():
         db = get_db()

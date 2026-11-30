@@ -40,7 +40,7 @@ def get_post(id, check_author=True):
     post = (
         get_db()
         .execute(
-            "SELECT p.id, title, body, created, author_id, username, is_draft"
+            "SELECT p.id, title, body, created, author_id, username, is_draft, revision"
             " FROM post p JOIN user u ON p.author_id = u.id"
             " WHERE p.id = ?",
             (id,),
@@ -102,7 +102,9 @@ def publish(id):
     get_post(id)
     db = get_db()
     db.execute(
-        "UPDATE post SET is_draft = 0 WHERE id = ? AND is_draft = 1", (id,)
+        "UPDATE post SET is_draft = 0, revision = revision + 1"
+        " WHERE id = ? AND is_draft = 1",
+        (id,)
     )
     db.commit()
     return redirect(url_for("blog.index"))
@@ -125,9 +127,19 @@ def update(id):
             flash(error)
         else:
             db = get_db()
-            db.execute(
-                "UPDATE post SET title = ?, body = ? WHERE id = ?", (title, body, id)
+            revision = request.form.get("revision", type=int)
+            if revision is None or revision < 1:
+                abort(400, "A valid post revision is required.")
+
+            result = db.execute(
+                "UPDATE post SET title = ?, body = ?, revision = revision + 1"
+                " WHERE id = ? AND revision = ?",
+                (title, body, id, revision)
             )
+            if result.rowcount == 0:
+                db.rollback()
+                latest = get_post(id)
+                return render_template("blog/update.html", post=latest, conflict=True), 409
             db.commit()
             destination = "blog.drafts" if post["is_draft"] else "blog.index"
             return redirect(url_for(destination))

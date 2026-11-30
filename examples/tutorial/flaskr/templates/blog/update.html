@@ -1,19 +1,33 @@
 {% extends 'base.html' %}
 
 {% block header %}
-  <h1>{% block title %}Edit "{{ post['title'] }}"{% endblock %}</h1>
+<h1>{% block title %}Edit "{{ post['title'] }}"{% endblock %}</h1>
 {% endblock %}
 
 {% block content %}
-  <form method="post">
-    <label for="title">Title</label>
-    <input name="title" id="title" value="{{ request.form['title'] or post['title'] }}" required>
-    <label for="body">Body</label>
-    <textarea name="body" id="body">{{ request.form['body'] or post['body'] }}</textarea>
-    <input type="submit" value="Save">
-  </form>
-  <hr>
-  <form action="{{ url_for('blog.delete', id=post['id']) }}" method="post">
-    <input class="danger" type="submit" value="Delete" onclick="return confirm('Are you sure?');">
-  </form>
+{% if conflict %}
+<div class="flash" role="altert">
+  This post changed after you opened it. Revision the latest saved version before retrying.
+</div>
+<aside>
+  <h2>Latest saved version</h2>
+  <p><strong>{{ post['title'] }}</strong></p>
+  <p class="body">{{ post['body'] }}</p>
+  <a href="{{ url_for('blog.update', id=post['id']) }}">Reload saved version</a>
+</aside>
+{% endif %}
+
+<form method="post">
+  <input type="hidden" name="revision"
+    value="{{ post['revision'] if conflict else request.form.get('revision', post['revision']) }}">
+  <label for="title">Title</label>
+  <input name="title" id="title" value="{{ request.form.get('title', post['title']) }}" required>
+  <label for="body">Body</label>
+  <textarea name="body" id="body">{{ request.form.get('body', post['body']) }}</textarea>
+  <input type="submit" value="{{ 'Save reviewed edit' if conflict else 'Save' }}">
+</form>
+<hr>
+<form action="{{ url_for('blog.delete', id=post['id']) }}" method="post">
+  <input class="danger" type="submit" value="Delete" onclick="return confirm('Are you sure?');">
+</form>
 {% endblock %}

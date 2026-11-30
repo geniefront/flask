@@ -63,6 +63,12 @@ def upgrade_publication_command():
                 " CHECK (is_draft IN (0, 1))"
             )
 
+        if "revision" not in columns:
+            db.execute(
+              "ALTER TABLE post ADD COLUMN revision INTEGER NOT NULL DEFAULT 1"
+              " CHECK (revision >= 1)"
+            )
+
     click.echo("Publication schema is ready.")
 
 sqlite3.register_converter("timestamp", lambda v: datetime.fromisoformat(v.decode()))
